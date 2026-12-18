@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anggie's Digital Edge Portal</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="mark.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Merienda:wght@600;800&family=Red+Hat+Display:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#100510;--bg2:#1d0a27;--card:#360D3D;--card2:#2a0b31;--gold:#d4a347;--gold2:#f5d36b;--pink:#B3298D;--mag:#800080;--blue:#1979DD;--ink:#f4eef6;--muted:#b9a9c0;--line:rgba(255,255,255,.16);--green:#5fe3a8;--red:#ff7aa8;--shadow:0 1px 0 rgba(255,255,255,.08) inset,0 10px 24px rgba(0,0,0,.45),0 2px 0 #1a061d}
+:root[data-theme=light]{color-scheme:light;--bg:#f6eff8;--bg2:#efe3f3;--card:#ffffff;--card2:#f8f0fa;--gold:#a8771c;--gold2:#c8921f;--ink:#22102a;--muted:#6d5a75;--line:rgba(60,10,70,.14);--green:#1d8f5f;--red:#c22a65;--shadow:0 10px 22px rgba(80,20,90,.14),0 2px 0 #e6d6ea}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:linear-gradient(180deg,var(--bg2),var(--bg) 420px) fixed;color:var(--ink);font:16px/1.5 "Red Hat Display",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Merienda,cursive;line-height:1.1;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--gold2);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;align-items:center;gap:12px;padding:16px 0 4px;flex-wrap:wrap}
+.mono{width:56px;height:40px;object-fit:contain;filter:drop-shadow(0 3px 6px rgba(212,163,71,.35))}
+.brand b{display:block;font:700 18px Merienda,cursive}
+.brand span{font-size:13px;color:var(--muted)}
+.sync{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--muted)}
+.dot.ok{background:var(--green);box-shadow:0 0 10px var(--green)}.dot.busy{background:var(--gold2);animation:pulse 1s infinite}.dot.err{background:var(--red)}
+@keyframes pulse{50%{opacity:.3}}
+.btn{border:1px solid var(--line);background:var(--card2);border-radius:12px;padding:10px 14px;min-height:44px;font-weight:700}
+.btn.gold{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#2a0a1f;border:0;box-shadow:0 3px 0 #8a5d17}
+.btn.gold:active{transform:translateY(2px);box-shadow:0 1px 0 #8a5d17}
+.banner{margin:10px 0 0;padding:12px 14px;border-radius:12px;background:rgba(255,122,168,.12);border:1px solid var(--red);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.banner[hidden]{display:none}
+</style>
+<style>
+.gate{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:20px;background:radial-gradient(ellipse at 50% 30%,#3a0f44,var(--bg) 70%)}
+.gate[hidden]{display:none}
+.gate form{width:min(400px,100%);display:grid;gap:12px;padding:28px 24px;border-radius:24px;background:rgba(29,10,39,.85);border:1px solid rgba(212,163,71,.45);box-shadow:0 30px 60px rgba(0,0,0,.6);text-align:center}
+.gate img{width:150px;margin:0 auto;animation:sway 7s ease-in-out infinite}
+.gate h1{font-size:26px}.gate p{margin:0;color:var(--muted);font-size:15px}
+.gate input{border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:12px 14px;min-height:48px;font-size:16px;width:100%;text-align:left}
+.gate .err{color:var(--red);font-size:14px;min-height:1.2em}
+</style>
+<div class="gate" id="gate" hidden>
+  <form id="loginForm" autocomplete="on">
+    <img src="logo.png" alt="Anggie's Digital Edge logo" width="150" height="136">
+    <h1>Welcome back, Anggie</h1>
+    <p>Sign in to see your boards. Your work is right where you left it.</p>
+    <label class="sr" for="email" style="display:none">Email</label><input id="email" type="email" autocomplete="username" placeholder="Email" required>
+    <input id="password" type="password" autocomplete="current-password" placeholder="Password" required>
+    <button class="btn gold" type="submit" id="loginBtn">Sign in</button>
+    <div class="err" id="loginErr" role="alert"></div>
+  </form>
+</div>
+<div class="wrap">
+  <header class="top">
+    <img class="mono" src="mark.png" alt="" width="56" height="40">
+    <div class="brand"><b>Anggie's Digital Edge</b><span>Work portal, live from Notion</span></div>
+    <div class="sync"><i class="dot" id="dot"></i><span id="syncTxt">Connecting to Notion…</span><button class="btn" id="refresh">Refresh</button><button class="btn" id="signout">Sign out</button></div>
+  </header>
+  <div class="banner" id="banner" hidden><span id="bannerTxt"></span><button class="btn" id="bannerBtn">Try again</button></div>
+</div>
+
+<style>
+.hero{position:relative;padding:18px 0 8px;overflow:hidden}
+.hero::before{content:"";position:absolute;left:-30%;right:-30%;bottom:-40px;height:260px;background-image:linear-gradient(rgba(212,163,71,.28) 1px,transparent 1px),linear-gradient(90deg,rgba(212,163,71,.28) 1px,transparent 1px);background-size:48px 48px;transform:perspective(500px) rotateX(64deg);transform-origin:50% 100%;-webkit-mask-image:linear-gradient(transparent,#000 60%);mask-image:linear-gradient(transparent,#000 60%);pointer-events:none}
+.greet{position:relative;text-align:center}
+.greet h1{font-size:clamp(28px,5vw,44px)}
+.greet h1 em{font-style:normal;color:var(--gold2)}
+.greet p{margin:6px auto 0;color:var(--muted);max-width:60ch}
+.emb{perspective:600px;margin:0 auto 6px;width:150px}
+.emb img{display:block;width:150px;height:auto;filter:drop-shadow(0 10px 14px rgba(0,0,0,.6)) drop-shadow(0 0 18px rgba(212,163,71,.25));animation:sway 7s ease-in-out infinite;transform-origin:50% 60%}
+@keyframes sway{0%,100%{transform:rotateY(-18deg) rotateX(6deg) translateY(0)}50%{transform:rotateY(18deg) rotateX(-4deg) translateY(-6px)}}
+:root[data-theme=light] .emb img{filter:drop-shadow(0 8px 10px rgba(80,20,90,.35))}
+@media(max-width:600px){.emb,.emb img{width:110px}}
+.scene{position:relative;height:250px;perspective:1100px;margin-top:8px}
+.ring{position:absolute;left:50%;top:18px;width:0;height:0;transform-style:preserve-3d}
+.cc{position:absolute;width:var(--w,210px);height:180px;margin-left:calc(var(--w,210px)/-2);border-radius:20px;padding:16px;text-align:left;border:1px solid rgba(212,163,71,.45);background:linear-gradient(160deg,rgba(255,255,255,.10),transparent 40%),linear-gradient(160deg,var(--card),#1c0721);color:var(--ink);box-shadow:0 20px 40px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.04);transition:transform .7s cubic-bezier(.2,.8,.2,1),opacity .5s,box-shadow .3s;backface-visibility:hidden;display:flex;flex-direction:column;justify-content:space-between}
+:root[data-theme=light] .cc{background:linear-gradient(160deg,#fff,#f3e4f6);box-shadow:0 18px 34px rgba(80,20,90,.18)}
+.cc.on{border-color:var(--gold2);box-shadow:0 24px 50px rgba(179,41,141,.45),0 0 0 2px var(--gold2)}
+.cc h3{font-size:17px}
+.cc .n{font:900 44px/1 "Red Hat Display";color:var(--gold2)}
+.cc .n small{font-size:14px;font-weight:700;color:var(--muted);margin-left:6px}
+.cc .s{font-size:13px;color:var(--muted)}
+.cc .s b{color:var(--red)}
+.cc.add{border-style:dashed;align-items:center;justify-content:center;text-align:center}
+.cc.add .plus{font:800 46px/1 Merienda;color:var(--gold2)}
+.nav3{position:absolute;inset:auto 0 0;display:flex;justify-content:center;gap:10px}
+.nav3 button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card2);font-size:18px}
+</style>
+<section class="hero">
+  <div class="wrap greet">
+    <div class="emb"><img src="logo.png" alt="Anggie's Digital Edge logo" width="150" height="136"></div>
+    <h1 id="hello">Hi Anggie, here's <em>your edge</em> today</h1>
+    <p id="sub">Pick one thing, finish it, then the next. You've got this.</p>
+  </div>
+  <div class="scene" id="scene" aria-label="Client boards">
+    <div class="ring" id="ring"></div>
+    <div class="nav3"><button id="prev" aria-label="Previous board">‹</button><button id="next" aria-label="Next board">›</button></div>
+  </div>
+</section>
+
+<style>
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0 6px}
+.st{border:1px solid var(--line);border-radius:16px;padding:12px 14px;background:var(--card2);text-align:left;box-shadow:var(--shadow);transform:perspective(600px) rotateX(6deg);transition:transform .2s}
+.st:hover,.st.on{transform:perspective(600px) rotateX(0) translateY(-2px);border-color:var(--gold)}
+.st b{display:block;font:900 30px/1.1 "Red Hat Display"}
+.st span{font-size:13px;color:var(--muted)}
+.st.warn b{color:var(--red)}.st.today b{color:var(--gold2)}
+@media(max-width:600px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0}
+.tabs{display:flex;overflow-x:auto;max-width:100%;background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:4px}
+.tabs button{flex:none;border:0;background:none;border-radius:10px;padding:8px 14px;min-height:40px;font-weight:700;color:var(--muted)}
+.tabs button.on{background:linear-gradient(135deg,var(--mag),var(--pink));color:#fff}
+.search{flex:1 1 200px;border:1px solid var(--line);background:var(--card2);border-radius:12px;padding:10px 14px;min-height:44px;font-size:16px}
+.qa{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr) minmax(0,1.2fr) minmax(0,1.3fr) auto;gap:8px;padding:10px;border-radius:16px;background:linear-gradient(135deg,rgba(128,0,128,.35),rgba(179,41,141,.18));border:1px solid rgba(212,163,71,.4)}
+.qa input,.qa select,.dr input,.dr select,.dr textarea,.md input{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:10px 12px;min-height:44px;font-size:16px;width:100%}
+@media(max-width:760px){.qa{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.qa .t{grid-column:1/-1}.qa .btn{grid-column:1/-1}}
+</style>
+<main class="wrap">
+  <div class="stats" id="stats"></div>
+  <form class="qa" id="qa" autocomplete="off">
+    <input class="t" id="qaTitle" placeholder="Add a task and press Enter" aria-label="New task">
+    <select id="qaProj" aria-label="Project"></select>
+    <select id="qaPri" aria-label="Priority"></select>
+    <input type="date" id="qaDate" aria-label="Date">
+    <button class="btn gold" type="submit">Add task</button>
+  </form>
+  <div class="bar">
+    <div class="tabs" role="tablist" id="tabs">
+      <button data-v="board" class="on">Status board</button>
+      <button data-v="pri">Priorities</button>
+      <button data-v="clients">Clients</button>
+      <button data-v="cal">Calendar</button>
+      <button data-v="focus">Today focus</button>
+      <button data-v="ins">Insights</button>
+    </div>
+    <input class="search" id="search" type="search" placeholder="Search tasks and notes" aria-label="Search">
+  </div>
+
+<style>
+.cols{display:flex;gap:14px;overflow-x:auto;padding:6px 2px 24px;scroll-snap-type:x proximity;perspective:1400px}
+.col{flex:0 0 288px;scroll-snap-align:start;border-radius:18px;background:linear-gradient(180deg,rgba(255,255,255,.05),transparent 120px),var(--card2);border:1px solid var(--line);display:flex;flex-direction:column;max-height:72vh}
+.col.drop{border-color:var(--gold2);box-shadow:0 0 0 2px var(--gold2) inset}
+.ch{display:flex;align-items:center;gap:8px;padding:12px 14px 8px;font-weight:900}
+.ch i{width:10px;height:10px;border-radius:3px;transform:rotate(45deg)}
+.ch span{margin-left:auto;font-size:13px;color:var(--muted);font-weight:700}
+.list{overflow-y:auto;padding:4px 10px 12px;display:flex;flex-direction:column;gap:10px;min-height:60px}
+.tk{position:relative;border-radius:14px;padding:12px 12px 10px 44px;background:var(--card);border:1px solid rgba(255,255,255,.06);box-shadow:var(--shadow);cursor:pointer;transition:transform .15s,box-shadow .15s;transform-style:preserve-3d}
+.tk:hover{box-shadow:0 1px 0 rgba(255,255,255,.1) inset,0 18px 30px rgba(0,0,0,.5),0 0 0 1px var(--gold)}
+.tk.dragging{opacity:.4}
+.tk .ck{position:absolute;left:10px;top:11px;width:24px;height:24px;border-radius:50%;border:2px solid var(--gold);background:none;padding:0;display:grid;place-items:center}
+.tk .ck:hover{background:rgba(212,163,71,.25)}
+.tk .ck::after{content:"";width:10px;height:5px;border:2px solid var(--gold2);border-top:0;border-right:0;transform:rotate(-45deg) translateY(-1px);opacity:0}
+.tk .ck:hover::after{opacity:1}
+.tk h4{margin:0;font-size:15px;font-weight:700;line-height:1.35;overflow-wrap:anywhere}
+.meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;font-size:12px}
+.pill{border-radius:999px;padding:2px 9px;font-weight:700;background:rgba(255,255,255,.08);color:var(--muted)}
+.pill.late{background:rgba(255,122,168,.18);color:var(--red)}
+.pill.td{background:rgba(245,211,107,.18);color:var(--gold2)}
+.proj{display:block;font-size:12px;color:var(--muted);margin-top:4px}
+.note{font-size:12px;color:var(--muted);margin-top:6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line}
+.empty{color:var(--muted);font-size:13px;text-align:center;padding:14px 4px}
+.focus{display:grid;gap:10px;padding-bottom:30px;max-width:820px}
+.focus h3{font-size:18px;margin:14px 0 2px}
+.foot{color:var(--muted);font-size:13px;padding:8px 0 40px}
+.grp{display:grid;gap:16px;padding-bottom:30px}
+.cl{border-radius:20px;border:1px solid var(--line);background:var(--card2);overflow:hidden;box-shadow:var(--shadow)}
+.clh{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line);background:linear-gradient(90deg,color-mix(in srgb,var(--cc) 30%,transparent),transparent 70%)}
+.clh h3{font-size:20px}.clh span{margin-left:auto;color:var(--muted);font-size:14px;font-weight:700}
+.pjs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:12px;padding:14px}
+.pj{border-radius:16px;background:var(--bg);border:1px solid var(--line);padding:12px;display:flex;flex-direction:column;gap:10px}
+.pj header{display:flex;gap:8px;align-items:baseline}.pj header b{font-size:15px}.pj header small{margin-left:auto;color:var(--muted);font-weight:700;white-space:nowrap}
+.prog{height:8px;border-radius:9px;background:rgba(255,255,255,.08);overflow:hidden}.prog i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),var(--gold2))}
+.pj .tk{box-shadow:none}.pj .proj{display:none}
+.cal{padding-bottom:30px}
+.calh{display:flex;align-items:center;gap:10px;margin-bottom:10px}.calh h3{font-size:22px;margin-right:auto}
+.grid7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.dow{font-size:12px;font-weight:700;color:var(--muted);text-align:center;padding:4px 0}
+.day{min-height:108px;border-radius:12px;background:var(--card2);border:1px solid var(--line);padding:6px;display:flex;flex-direction:column;gap:4px;text-align:left;transition:transform .15s}
+.day.out{opacity:.4}.day.now{border-color:var(--gold2);box-shadow:0 0 0 1px var(--gold2) inset}.day.drop{border-color:var(--gold2);transform:translateZ(0) scale(1.03)}
+.day .dn{font-size:12px;font-weight:900;color:var(--muted);display:flex}.day.now .dn{color:var(--gold2)}
+.day .dn button{margin-left:auto;border:0;background:none;color:var(--gold2);font-weight:900;padding:0 4px;min-height:0;opacity:.0}.day:hover .dn button,.day .dn button:focus{opacity:1}
+.ev{font-size:12px;font-weight:700;border-radius:7px;padding:3px 6px;background:color-mix(in srgb,var(--cc) 30%,var(--card));border-left:3px solid var(--cc);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.more{font-size:11px;color:var(--muted)}
+.unsch{margin-top:16px}.unsch h3{font-size:18px;margin-bottom:8px}.unsch .row{display:flex;flex-wrap:wrap;gap:8px}
+.unsch .ev{max-width:260px}
+@media(max-width:700px){.day{min-height:64px}.day .ev{font-size:0;padding:0;height:6px;border-left:0;background:var(--cc)}.day .more{display:none}}
+.dlist{margin-top:12px;display:grid;gap:8px}
+.ins{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:16px;padding-bottom:30px}
+.ib{border-radius:20px;border:1px solid var(--line);background:var(--card2);padding:16px 18px;box-shadow:var(--shadow)}
+.ib h3{font-size:18px;margin-bottom:4px}.ib p{margin:0 0 12px;color:var(--muted);font-size:14px}
+.hb{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 3em;gap:10px;align-items:center;font-size:14px;margin:7px 0}
+.hb span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hb b{text-align:right}
+.hb i{display:block;height:14px;border-radius:7px;background:var(--cc,var(--gold));min-width:3px}
+.vb{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:4px;align-items:end;height:150px}
+.vb div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:11px;color:var(--muted)}
+.vb i{width:100%;border-radius:6px 6px 2px 2px;background:linear-gradient(180deg,var(--gold2),var(--pink));min-height:2px}
+.vb .w i{background:rgba(255,255,255,.18)}
+.big{font:900 40px/1 "Red Hat Display";color:var(--gold2)}
+.ins .wide{grid-column:1/-1}
+.flag{display:flex;gap:10px;align-items:baseline;padding:8px 0;border-top:1px solid var(--line);font-size:14px}.flag b{font:900 22px "Red Hat Display";min-width:2ch;color:var(--red)}
+
+</style>
+  <section id="view" aria-live="polite"></section>
+  <p class="foot">Every change here saves straight to your Notion Tasks database. Done tasks leave the boards but stay in Notion, and they count toward your progress in Insights. Private portal: sign-in required.</p>
+</main>
+
+<style>
+.scrim{position:fixed;inset:0;background:rgba(10,2,12,.6);backdrop-filter:blur(3px);z-index:20}
+.scrim[hidden],.dr[hidden],.md[hidden]{display:none}
+.dr{position:fixed;z-index:21;top:0;right:0;bottom:0;width:min(440px,100%);background:var(--bg2);border-left:1px solid rgba(212,163,71,.4);padding:20px;overflow-y:auto;display:grid;gap:12px;align-content:start;box-shadow:-20px 0 50px rgba(0,0,0,.5)}
+.dr label,.md label{display:grid;gap:4px;font-size:13px;font-weight:700;color:var(--muted)}
+.dr .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.dr textarea{min-height:140px;resize:vertical}
+.dr .acts{display:flex;flex-wrap:wrap;gap:8px}
+.dr a{color:var(--gold2);font-weight:700}
+.x{margin-left:auto;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card2);font-size:20px}
+.md{position:fixed;z-index:21;left:50%;top:50%;transform:translate(-50%,-50%);width:min(480px,calc(100% - 24px));max-height:88vh;overflow-y:auto;background:var(--bg2);border:1px solid rgba(212,163,71,.5);border-radius:20px;padding:20px;display:grid;gap:12px}
+.md p{margin:0;color:var(--muted);font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:var(--card2);border-radius:999px;padding:8px 14px;min-height:40px;font-weight:700}
+.chip.on{border-color:var(--gold2);color:var(--gold2)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:30;background:var(--card);border:1px solid var(--gold);border-radius:14px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;box-shadow:0 12px 30px rgba(0,0,0,.5);max-width:calc(100% - 24px)}
+.toast[hidden]{display:none}
+.toast button{border:0;background:none;color:var(--gold2);font-weight:900;min-height:40px}
+</style>
+<div class="scrim" id="scrim" hidden></div>
+<aside class="dr" id="drawer" hidden aria-label="Edit task">
+  <div style="display:flex;align-items:center"><h2 style="font-size:20px">Edit task</h2><button class="x" id="drClose" aria-label="Close">×</button></div>
+  <label>Task<input id="fTitle"></label>
+  <div class="row"><label>Status<select id="fStatus"></select></label><label>Priority<select id="fPri"></select></label></div>
+  <div class="row"><label>Date<input type="date" id="fDate"></label><label>Project<select id="fProj"></select></label></div>
+  <label>Notes<textarea id="fNotes"></textarea></label>
+  <div class="acts"><button class="btn gold" id="fSave">Save changes</button><button class="btn" id="fDone">Mark done</button></div>
+  <a id="fLink" target="_blank" rel="noopener">Open in Notion ↗</a>
+</aside>
+<div class="md" id="modal" hidden role="dialog" aria-label="Manage client boards">
+  <div style="display:flex;align-items:center"><h2 style="font-size:20px">Your client boards</h2><button class="x" id="mdClose" aria-label="Close">×</button></div>
+  <p>Tap a client to show or hide their board. Clients you mark "End Contract" in Notion drop off this list.</p>
+  <div class="chips" id="spaceChips"></div>
+  <label>New client<input id="newClient" placeholder="Client or brand name"></label>
+  <p>This adds the client to your Notion Spaces and gives them a General tasks project, ready for tasks.</p>
+  <button class="btn gold" id="addClient">Add new client</button>
+</div>
+<div class="toast" id="toast" hidden><span id="toastTxt"></span><button id="toastBtn" hidden>Undo</button></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+<script>
+{
+const SUPABASE_URL="https://zvgoksujnxwdnxflbzwo.supabase.co",SUPABASE_KEY="sb_publishable_uy3Lmjvy2VcLvQxC8Ixmpw_oKidOTaH";
+const DS={space:"2a22a6a8-f072-8115-af8b-000baf7f0be3",proj:"2a22a6a8-f072-8166-9a62-000bfe397b4d",task:"2a22a6a8-f072-81b8-acb4-000b544cd9d4"};
+const DEFAULT_BOARDS=["3ec2a6a8f07281cd82bef534027b8131","3ed2a6a8f07281568552fb3a2bcc88f7","40a2a6a8f0728060ba6fd7f749711aee"];
+const HIDE=/template|personal schedule|self-care|quotes/i;
+const STATUS=[["Idea/Plan","#d97ac0"],["To-Do","#1979DD"],["FOR SCHEDULE","#ff7aa8"],["In progress","#f5d36b"],["For Review","#a77bff"],["Approved","#c79a5b"]];
+const PRI=[["TODAY","#5fe3a8"],["THIS WEEK","#ffa35c"],["THIS MONTH","#a77bff"],["TO SCHEDULE","#f5d36b"],["On Review","#ff7aa8"],["On Hold","#ff5c7a"],["Sent to Client","#b9a9c0"]];
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const idOf=u=>{const m=String(u||"").replace(/-/g,"").match(/[0-9a-f]{32}/i);return m?m[0].toLowerCase():""};
+const urlOf=id=>"https://app.notion.com/p/"+id;
+const rel=v=>{if(!v)return[];if(Array.isArray(v))return v.map(idOf);try{return JSON.parse(v).map(idOf)}catch{return[]}};
+const clean=s=>String(s||"").replace(/\[([^\]]*)\]\([^)]*\)/g,"$1").replace(/\\([$*_#\[\]()~`>])/g,"$1").trim();
+const notes=s=>clean(String(s||"").replace(/<br\s*\/?>/gi,"\n").replace(/<[^>]+>/g,""));
+const pad=n=>String(n).padStart(2,"0");
+const ymd=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const TODAY=ymd(new Date());
+const localDay=s=>{if(!s)return"";if(/^\d{4}-\d\d-\d\d$/.test(s))return s;const d=new Date(s);return isNaN(d)?"":ymd(d)};
+const weekEnd=(()=>{const d=new Date();d.setDate(d.getDate()+(7-d.getDay())%7);return ymd(d)})();
+const fmtDay=s=>{if(!s)return"";if(s===TODAY)return"Today";const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d).toLocaleDateString(undefined,{month:"short",day:"numeric"})};
+
+let S={spaces:[],boards:[],projects:[],tasks:[],done:[],sel:0,view:"board",q:"",stat:"",updated:0,calM:null,calDay:""};
+const CC=["#f5d36b","#ff7aa8","#6db4ff","#5fe3a8","#a77bff","#ffa35c","#4fd1c5"];
+const colorOf=sid=>{const i=S.boards.findIndex(b=>b.id===sid);return CC[(i<0?6:i)%CC.length]};
+try{const c=JSON.parse(localStorage.getItem("ade-portal-cache")||"null");if(c&&c.tasks){Object.assign(S,c,{sel:0,q:"",stat:""});S.view=localStorage.getItem("ade-view")||"board"}}catch{}
+let sb=null,boardIds=null;
+
+/* ---------- Supabase + Notion calls ---------- */
+async function api(op,payload){
+  if(!sb)throw{code:"offline",message:"The portal couldn't start. Check your internet and reload."};
+  const{data,error}=await sb.functions.invoke("notion",{body:{op,...payload}});
+  if(error){let msg="",status=error.context&&error.context.status;try{msg=(await error.context.json()).error}catch{}
+    if(status===401){showGate("Your session ended. Please sign in again.")}
+    throw{code:status===401?"auth":status>=500||!status?"upstream_error":"bad",message:msg||error.message}}
+  if(data&&data.error)throw{code:"bad",message:data.error};
+  return data}
+async function updateTask(t,changes){await api("update",{id:t.id,changes})}
+/* ---------- loading ---------- */
+function setSync(state,txt){$("dot").className="dot "+state;$("syncTxt").textContent=txt}
+function errText(e){const c=e&&e.code;
+  if(c==="auth")return"Please sign in again.";
+  if(c==="upstream_error")return(e.message&&!/fetch|network/i.test(e.message)?e.message:"Notion didn't answer in time.");
+  return(e&&e.message)||"Something went wrong talking to Notion."}
+function showBanner(t){$("bannerTxt").textContent=t;$("banner").hidden=!t}
+let loading=false;
+async function load(){
+  if(!sb||loading)return;loading=true;setSync("busy","Syncing with Notion…");
+  try{
+    const r=await api("load",{boards:boardIds||DEFAULT_BOARDS});
+    S.spaces=r.spaces.map(s=>({id:s.id,name:clean(s.name),status:s.status||""}));
+    const ids=(boardIds||DEFAULT_BOARDS).filter(i=>S.spaces.some(s=>s.id===i&&s.status!=="End Contract"));
+    S.boards=ids.map(i=>S.spaces.find(s=>s.id===i));
+    S.projects=r.projects.map(p=>({id:p.id,name:clean(p.name)||"Untitled project",status:p.status||"",space:p.spaces.find(i=>ids.includes(i))})).filter(p=>p.space&&p.status!=="End Contract");
+    const pids=S.projects.map(p=>p.id),spOf=pj=>(S.projects.find(x=>x.id===pj)||{}).space;
+    S.done=r.done.map(d=>{const pj=d.projs.find(i=>pids.includes(i));return{proj:pj,space:spOf(pj),date:localDay(d.dateStart)}}).filter(d=>d.space);
+    S.tasks=r.tasks.map(t=>{const pj=t.projs.find(i=>pids.includes(i));
+      return{id:t.id,title:clean(t.title),status:t.status||"",pri:t.pri||"",date:localDay(t.dateStart),dt:/T/.test(t.dateStart)?t.dateStart:"",proj:pj,space:spOf(pj),notes:notes(t.notes)}}).filter(t=>t.space&&(t.title||t.notes));
+    S.updated=Date.now();showBanner("");
+    try{localStorage.setItem("ade-portal-cache",JSON.stringify({spaces:S.spaces,boards:S.boards,projects:S.projects,tasks:S.tasks,done:S.done,updated:S.updated}))}catch{}
+    setSync("ok","Updated "+new Date(S.updated).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"}));
+    render();
+  }catch(e){setSync("err",S.updated?"Showing your last sync":"Not synced");showBanner(errText(e))}
+  finally{loading=false}
+}
+
+/* ---------- render ---------- */
+const curSpace=()=>S.sel>0?S.boards[S.sel-1]:null;
+function visible(){const sp=curSpace(),q=S.q.toLowerCase();
+  return S.tasks.filter(t=>(!sp||t.space===sp.id)&&(!q||(t.title+" "+t.notes).toLowerCase().includes(q))&&(!S.stat||statMatch(t,S.stat)))}
+function statMatch(t,k){return k==="today"?(t.pri==="TODAY"||t.date===TODAY):k==="week"?(t.pri==="THIS WEEK"||(t.date&&t.date>TODAY&&t.date<=weekEnd)):k==="late"?(t.date&&t.date<TODAY):k==="prog"?t.status==="In progress":true}
+function counts(list){return{open:list.length,today:list.filter(t=>statMatch(t,"today")).length,week:list.filter(t=>statMatch(t,"week")).length,late:list.filter(t=>statMatch(t,"late")).length,prog:list.filter(t=>statMatch(t,"prog")).length}}
+
+function renderRing(){
+  const items=[{name:"All clients",all:1},...S.boards,{add:1}],w=innerWidth<600?170:210;
+  $("ring").innerHTML=items.map((it,i)=>{
+    const c=counts(it.all?S.tasks:it.add?[]:S.tasks.filter(t=>t.space===it.id));
+    if(it.add)return`<button class="cc add" data-i="${i}" style="--w:${w}px"><div><div class="plus">+</div><h3>Add a client</h3><div class="s">or manage boards</div></div></button>`;
+    return`<button class="cc" data-i="${i}" style="--w:${w}px"><h3>${esc(it.name)}</h3><div class="n">${c.open}<small>open</small></div><div class="s">${c.today} for today${c.late?` · <b>${c.late} overdue</b>`:""}</div></button>`}).join("");
+  spin()}
+function spin(){const cards=[...$("ring").querySelectorAll(".cc")],n=cards.length,small=innerWidth<600,step=small?120:190;
+  cards.forEach((c,i)=>{let d=i-S.sel;if(d>n/2)d-=n;if(d<-n/2)d+=n;const a=Math.abs(d);
+    c.style.transform=`translateX(${d*step}px) translateZ(${-a*150}px) rotateY(${-Math.sign(d)*Math.min(a,1)*38}deg)`;
+    c.style.opacity=a===0?1:a===1?.75:a===2?.35:0;c.style.zIndex=10-a;c.style.pointerEvents=a>2?"none":"";c.classList.toggle("on",i===S.sel);c.tabIndex=a===0?0:-1})}
+function renderStats(){const sp=curSpace(),c=counts(S.tasks.filter(t=>!sp||t.space===sp.id));
+  const L=[["today","For today",c.today,"today"],["week","This week",c.week,""],["late","Overdue",c.late,"warn"],["prog","In progress",c.prog,""]];
+  $("stats").innerHTML=L.map(([k,l,v,cl])=>`<button class="st ${cl}${S.stat===k?" on":""}" data-k="${k}"><b>${v}</b><span>${l}${S.stat===k?" · showing":""}</span></button>`).join("")}
+function projOptions(sel,spaceId){const groups=(spaceId?S.boards.filter(b=>b.id===spaceId):S.boards);
+  return groups.map(b=>`<optgroup label="${esc(b.name)}">${S.projects.filter(p=>p.space===b.id).map(p=>`<option value="${p.id}"${p.id===sel?" selected":""}>${esc(p.name)}</option>`).join("")}</optgroup>`).join("")}
+function defaultProj(){const sp=curSpace();const ps=S.projects.filter(p=>!sp||p.space===sp.id);return(ps.find(p=>/general/i.test(p.name))||ps[0]||{}).id}
+function renderQA(){const keep=$("qaProj").value;const sp=curSpace();$("qaProj").innerHTML=projOptions(null,sp&&sp.id);
+  const d=S.projects.some(p=>p.id===keep&&(!sp||p.space===sp.id))?keep:defaultProj();if(d)$("qaProj").value=d}
+function card(t){const p=S.projects.find(x=>x.id===t.proj),b=S.boards.find(x=>x.id===t.space);
+  const late=t.date&&t.date<TODAY,td=t.date===TODAY,pc=(PRI.find(x=>x[0]===t.pri)||[])[1];
+  return`<article class="tk" draggable="true" data-id="${t.id}" tabindex="0" style="border-left:3px solid ${colorOf(t.space)}"><button class="ck" data-done="${t.id}" aria-label="Mark done"></button><h4>${esc(t.title||"(untitled)")}</h4><span class="proj">${S.sel===0&&b?esc(b.name)+" · ":""}${esc(p?p.name:"")}</span>
+  <div class="meta">${t.pri?`<span class="pill" style="color:${pc};background:${pc}22">${esc(t.pri)}</span>`:""}${t.date?`<span class="pill${late?" late":td?" td":""}">${late?"Overdue · ":""}${fmtDay(t.date)}</span>`:""}${S.view!=="board"&&t.status?`<span class="pill">${esc(t.status)}</span>`:""}</div>${t.notes?`<div class="note">${esc(t.notes)}</div>`:""}</article>`}
+const sortT=(a,b)=>(a.date||"9")<(b.date||"9")?-1:(a.date||"9")>(b.date||"9")?1:a.title.localeCompare(b.title);
+function viewClients(list){const sp=curSpace(),bs=sp?[sp]:S.boards;
+  return`<div class="grp">${bs.map(b=>{const tl=list.filter(t=>t.space===b.id),ps=S.projects.filter(p=>p.space===b.id);
+    return`<section class="cl" style="--cc:${colorOf(b.id)}"><div class="clh"><h3>${esc(b.name)}</h3><span>${tl.length} open · ${ps.length} project${ps.length===1?"":"s"}</span></div><div class="pjs">${ps.map(p=>{const pt=tl.filter(t=>t.proj===p.id).sort(sortT),dn=S.done.filter(d=>d.proj===p.id).length,all=S.tasks.filter(t=>t.proj===p.id).length+dn,pc=all?Math.round(dn/all*100):0;
+      if(S.q&&!pt.length)return"";
+      return`<div class="pj"><header><b>${esc(p.name)}</b><small>${dn} of ${all} done</small></header><div class="prog" title="${pc}% done"><i style="width:${pc}%"></i></div>${pt.length?pt.map(card).join(""):`<div class="empty">All clear in this project.</div>`}</div>`}).join("")||`<div class="empty">No projects yet. Add one in Notion and it shows up here.</div>`}</div></section>`}).join("")}</div>`}
+function viewCal(list){const m=S.calM||new Date(new Date().getFullYear(),new Date().getMonth(),1);S.calM=m;
+  const start=new Date(m.getFullYear(),m.getMonth(),1-((m.getDay()+6)%7)),days=[];for(let i=0;i<42;i++){const d=new Date(start);d.setDate(start.getDate()+i);days.push(d)}
+  const by={};list.forEach(t=>{if(t.date)(by[t.date]=by[t.date]||[]).push(t)});const small=innerWidth<=700;
+  const ev=t=>`<div class="ev" draggable="true" data-id="${t.id}" style="--cc:${colorOf(t.space)}" title="${esc(t.title)}">${esc(t.title||"(untitled)")}</div>`;
+  const un=list.filter(t=>!t.date);const sel=S.calDay&&by[S.calDay]||[];
+  return`<div class="cal"><div class="calh"><h3>${m.toLocaleDateString(undefined,{month:"long",year:"numeric"})}</h3><button class="btn" data-cal="-1" aria-label="Previous month">‹</button><button class="btn" data-cal="0">Today</button><button class="btn" data-cal="1" aria-label="Next month">›</button></div>
+  <div class="grid7">${["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map(d=>`<div class="dow">${d}</div>`).join("")}${days.map(d=>{const k=ymd(d),l=(by[k]||[]).sort(sortT),cap=small?6:3;
+    return`<div class="day${d.getMonth()!==m.getMonth()?" out":""}${k===TODAY?" now":""}" data-day="${k}" tabindex="0"><div class="dn">${d.getDate()}<button data-addday="${k}" aria-label="Add a task on ${fmtDay(k)}">+</button></div>${l.slice(0,cap).map(ev).join("")}${l.length>cap?`<div class="more">+${l.length-cap} more</div>`:""}</div>`}).join("")}</div>
+  ${S.calDay?`<div class="dlist"><h3 style="font-size:18px">${fmtDay(S.calDay)}${S.calDay!==TODAY?", "+new Date(S.calDay+"T12:00").toLocaleDateString(undefined,{weekday:"long"}):""}</h3>${sel.length?sel.sort(sortT).map(card).join(""):`<div class="empty">Nothing on this day. Tap + to add something.</div>`}</div>`:""}
+  <div class="unsch"><h3>Not scheduled yet <small style="color:var(--muted);font:700 14px Red Hat Display">${un.length}</small></h3><p class="foot" style="padding:0 0 8px">Drag one onto a day to give it a date.</p><div class="row">${un.sort(sortT).map(ev).join("")}</div></div></div>`}
+function viewIns(list){const sp=curSpace(),open=list,dn=S.done.filter(d=>!sp||d.space===sp.id);
+  const bs=sp?[sp]:S.boards,maxC=Math.max(1,...bs.map(b=>open.filter(t=>t.space===b.id).length));
+  const byC=bs.map(b=>({n:b.name,c:colorOf(b.id),v:open.filter(t=>t.space===b.id).length})).sort((a,b)=>b.v-a.v);
+  const tot=open.length,top=byC[0];
+  const pr=[...PRI,["","#777"]].map(([v,c])=>({n:v||"No priority",c,v:open.filter(t=>(t.pri||"")===v).length})).filter(x=>x.v),maxP=Math.max(1,...pr.map(x=>x.v));
+  const d14=[];for(let i=0;i<14;i++){const d=new Date();d.setDate(d.getDate()+i);const k=ymd(d);d14.push({k,d,v:open.filter(t=>t.date===k).length})}const maxD=Math.max(1,...d14.map(x=>x.v));
+  const busiest=d14.reduce((a,b)=>b.v>a.v?b:a,d14[0]);
+  const late=open.filter(t=>t.date&&t.date<TODAY).length,noDate=open.filter(t=>!t.date&&!t.pri).length,noStat=open.filter(t=>!t.status).length,onHold=open.filter(t=>t.pri==="On Hold").length;
+  const wk=new Date();wk.setDate(wk.getDate()-6);const wkK=ymd(wk),doneWk=dn.filter(d=>d.date&&d.date>=wkK&&d.date<=TODAY).length;
+  const allDone=dn.length,rate=allDone+tot?Math.round(allDone/(allDone+tot)*100):0;
+  const pj=S.projects.filter(p=>!sp||p.space===sp.id).map(p=>{const o=open.filter(t=>t.proj===p.id).length,d=dn.filter(x=>x.proj===p.id).length;return{n:p.name,c:colorOf(p.space),o,d,pc:o+d?Math.round(d/(o+d)*100):0}}).filter(x=>x.o+x.d).sort((a,b)=>b.o-a.o).slice(0,8);
+  const hb=(n,v,max,c,lab)=>`<div class="hb" style="--cc:${c}"><span title="${esc(n)}">${esc(n)}</span><i style="width:${Math.max(2,v/max*100)}%"></i><b>${lab??v}</b></div>`;
+  return`<div class="ins">
+  <div class="ib wide"><h3>${tot?(!sp&&top&&tot?`${esc(top.n)} holds ${Math.round(top.v/tot*100)}% of your open work`:`${tot} open task${tot===1?"":"s"} for ${esc(sp.name)}`):"Your slate is clear"}</h3><p>Open tasks by client. Done counts come from tasks marked Done in Notion.</p>${byC.map(x=>hb(x.n,x.v,maxC,x.c)).join("")}</div>
+  <div class="ib"><h3>Progress so far</h3><p>Share of all tasks in these projects that are done.</p><div class="big">${rate}%</div><p style="margin-top:8px">${allDone} done, ${tot} still open. ${doneWk?`${doneWk} done task${doneWk===1?" was":"s were"} dated in the last 7 days.`:"Mark tasks done here and this fills up."}</p></div>
+  <div class="ib"><h3>Where your attention goes</h3><p>Open tasks by priority label.</p>${pr.map(x=>hb(x.n,x.v,maxP,x.c)).join("")}</div>
+  <div class="ib wide"><h3>${busiest.v?`Your busiest day ahead is ${fmtDay(busiest.k)}${busiest.k!==TODAY?", "+busiest.d.toLocaleDateString(undefined,{weekday:"long"}):""}, with ${busiest.v} task${busiest.v===1?"":"s"}`:"No dated tasks in the next two weeks"}</h3><p>Tasks with a date, for the next 14 days. Weekends are lighter bars.</p>
+   <div class="vb">${d14.map(x=>`<div class="${[0,6].includes(x.d.getDay())?"w":""}" title="${fmtDay(x.k)}: ${x.v}"><b style="color:var(--ink);font-size:12px">${x.v||""}</b><i style="height:${x.v/maxD*100}%"></i><span>${x.d.toLocaleDateString(undefined,{weekday:"narrow"})}<br>${x.d.getDate()}</span></div>`).join("")}</div></div>
+  <div class="ib"><h3>Project progress</h3><p>Done versus open, busiest projects first.</p>${pj.map(x=>hb(x.n,x.pc,100,x.c,x.pc+"%")).join("")||`<div class="empty">No project tasks yet.</div>`}</div>
+  <div class="ib"><h3>Worth a quick look</h3><p>Small gaps that tend to slow work down.</p>
+   <div class="flag"><b>${late}</b><span>past their date. Reschedule or finish them.</span></div>
+   <div class="flag"><b>${noDate}</b><span>have no date and no priority, so they're easy to forget.</span></div>
+   <div class="flag"><b>${onHold}</b><span>are on hold. Check if any can move again.</span></div>
+   <div class="flag"><b>${noStat}</b><span>have no status yet.</span></div></div>
+  </div>`}
+function renderView(){const list=visible();let h="";
+  if(S.view==="clients")h=viewClients(list);else if(S.view==="cal")h=viewCal(list);else if(S.view==="ins")h=viewIns(list);else if(S.view==="focus"){
+    const g=[["Overdue",list.filter(t=>t.date&&t.date<TODAY)],["Today",list.filter(t=>!(t.date&&t.date<TODAY)&&(t.date===TODAY||t.pri==="TODAY"))],["Coming up this week",list.filter(t=>!(t.date&&t.date<=TODAY)&&t.pri!=="TODAY"&&(t.pri==="THIS WEEK"||(t.date&&t.date<=weekEnd)))]];
+    h=`<div class="focus">${g.map(([n,l])=>`<h3>${n} <small style="color:var(--muted);font:700 14px Red Hat Display">${l.length}</small></h3>${l.length?l.sort(sortT).map(card).join(""):`<div class="empty">Nothing here. Nice.</div>`}`).join("")}</div>`;
+  }else{
+    const isB=S.view==="board",defs=isB?STATUS:PRI,key=isB?"status":"pri";
+    const cols=[...defs,["",isB?"#777":"#777"]].map(([v,c])=>{const l=list.filter(t=>(t[key]||"")===v||(!v&&!defs.some(d=>d[0]===t[key])));return{v,c,l}}).filter(c=>c.v||c.l.length);
+    h=`<div class="cols">${cols.map(c=>`<div class="col" data-col="${esc(c.v)}"><div class="ch"><i style="background:${c.c}"></i>${esc(c.v||(isB?"No status":"No priority"))}<span>${c.l.length}</span></div><div class="list">${c.l.length?c.l.sort(sortT).map(card).join(""):`<div class="empty">Drop a task here</div>`}</div></div>`).join("")}${isB?`<div class="col" data-col="Done" style="flex-basis:200px;border-style:dashed"><div class="ch"><i style="background:var(--green)"></i>Done<span>drop to finish</span></div><div class="list"><div class="empty">Drag a card here, or tap its circle, to mark it done.</div></div></div>`:""}</div>`}
+  $("view").innerHTML=h;
+  document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.v===S.view))}
+function greet(){const h=new Date().getHours(),sp=curSpace();
+  $("hello").innerHTML=`${h<12?"Good morning":h<18?"Good afternoon":"Good evening"}, Anggie. Here's <em>${sp?esc(sp.name):"your edge"}</em>`;
+  const c=counts(S.tasks.filter(t=>!sp||t.space===sp.id));
+  $("sub").textContent=c.late?`${c.late} task${c.late>1?"s are":" is"} past due. Clear those first, then the rest feels lighter.`:c.today?`You have ${c.today} for today. Pick one, finish it, then the next. You've got this.`:"Nothing urgent waiting. A good moment to plan ahead."}
+function render(){if(S.sel>S.boards.length)S.sel=0;renderRing();renderStats();renderQA();renderView();greet()}
+
+/* ---------- toast ---------- */
+let toastT;function toast(msg,undo){$("toastTxt").textContent=msg;$("toastBtn").hidden=!undo;$("toastBtn").onclick=()=>{$("toast").hidden=true;undo&&undo()};$("toast").hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$("toast").hidden=true,6000)}
+function writeFail(e,revert){if(e&&e.code==="auth"){revert&&revert();render();return}const amb=e&&e.code==="upstream_error";if(!amb&&revert)revert();render();toast(amb?"Notion was slow to reply. Checking what saved…":errText(e));if(amb)setTimeout(load,1500)}
+
+/* ---------- actions ---------- */
+async function patch(t,changes,send,msg,undo){const before={...t};Object.assign(t,changes);render();
+  try{await updateTask(t,send);if(msg)toast(msg,undo)}catch(e){writeFail(e,()=>Object.assign(t,before))}}
+function setStatus(t,v){if(v==="Done")return markDone(t);patch(t,{status:v},{status:v})}
+function setPri(t,v){patch(t,{pri:v},{pri:v})}
+async function markDone(t){const i=S.tasks.indexOf(t);S.tasks.splice(i,1);const dd={proj:t.proj,space:t.space,date:t.date};S.done.push(dd);render();
+  try{await updateTask(t,{status:"Done"});toast("Nice work. \""+(t.title||"Task")+"\" is done.",async()=>{S.tasks.splice(i,0,t);S.done.splice(S.done.indexOf(dd),1);render();try{await updateTask(t,{status:t.status})}catch(e){writeFail(e)}})}
+  catch(e){writeFail(e,()=>{S.tasks.splice(i,0,t);S.done.splice(S.done.indexOf(dd),1)})}}
+async function addTask(ev){ev.preventDefault();const title=$("qaTitle").value.trim();if(!title)return $("qaTitle").focus();
+  const pj=$("qaProj").value;if(!pj)return toast("Pick a project first.");
+  const p=S.projects.find(x=>x.id===pj),pri=$("qaPri").value,date=$("qaDate").value;
+  const tmp={id:"tmp"+Date.now(),title,status:"To-Do",pri,date,proj:pj,space:p.space,notes:""};S.tasks.push(tmp);$("qaTitle").value="";render();$("qaTitle").focus();
+  try{const r=await api("create",{task:{title,proj:pj,pri,date}});if(r&&r.id)tmp.id=r.id;else setTimeout(load,800);toast("Added to "+p.name+".")}
+  catch(e){const amb=e&&e.code==="upstream_error";if(!amb)S.tasks.splice(S.tasks.indexOf(tmp),1);writeFail(e)}}
+
+/* drawer */
+let cur=null;
+function openTask(id){const t=S.tasks.find(x=>x.id===id);if(!t||id.startsWith("tmp"))return;cur=t;
+  $("fTitle").value=t.title;$("fStatus").innerHTML=["",...STATUS.map(s=>s[0])].map(v=>`<option value="${esc(v)}">${esc(v||"No status")}</option>`).join("");$("fStatus").value=t.status;
+  $("fPri").innerHTML=["",...PRI.map(s=>s[0])].map(v=>`<option value="${esc(v)}">${esc(v||"No priority")}</option>`).join("");$("fPri").value=t.pri;
+  $("fDate").value=t.date;$("fProj").innerHTML=projOptions(t.proj);$("fProj").value=t.proj;$("fNotes").value=t.notes;$("fLink").href=urlOf(t.id);
+  $("scrim").hidden=$("drawer").hidden=false;$("fTitle").focus()}
+function closeAll(){$("scrim").hidden=$("drawer").hidden=$("modal").hidden=true;cur=null}
+function saveTask(){const t=cur;if(!t)return;const ch={};
+  const title=$("fTitle").value.trim(),st=$("fStatus").value,pri=$("fPri").value,date=$("fDate").value,pj=$("fProj").value,nt=$("fNotes").value.trim();
+  if(title&&title!==t.title)ch.title=title;
+  if(st!==t.status)ch.status=st;
+  if(pri!==t.pri)ch.pri=pri;
+  if(date!==t.date)ch.date=date;
+  if(pj&&pj!==t.proj)ch.proj=pj;
+  if(nt!==t.notes)ch.notes=nt;
+  closeAll();if(!Object.keys(ch).length)return;if(ch.status==="Done"){delete ch.status;if(Object.keys(ch).length)patch(t,ch,{...ch});return markDone(t)}
+  const local={...ch};if(ch.proj)local.space=(S.projects.find(p=>p.id===ch.proj)||{}).space;if("date" in ch)local.dt="";patch(t,local,ch,"Saved to Notion.")}
+
+/* boards */
+async function saveBoards(ids){boardIds=ids;const{error}=await sb.from("portal_config").upsert({key:"boards",value:{spaces:ids},updated_at:new Date().toISOString()});if(error)toast("Couldn't save your board list. It will reset on reload.")}
+function renderChips(){const opts=S.spaces.filter(s=>s.status!=="End Contract"&&!HIDE.test(s.name));const on=new Set((boardIds||DEFAULT_BOARDS));
+  $("spaceChips").innerHTML=opts.map(s=>`<button class="chip${on.has(s.id)?" on":""}" data-sp="${s.id}">${on.has(s.id)?"✓ ":"+ "}${esc(s.name)}</button>`).join("")||`<p>Sync with Notion to see your clients.</p>`}
+async function toggleBoard(id){const ids=[...(boardIds||DEFAULT_BOARDS)];const i=ids.indexOf(id);if(i>=0)ids.splice(i,1);else ids.push(id);await saveBoards(ids);renderChips();S.sel=0;load()}
+async function addClient(){const name=$("newClient").value.trim();if(!name)return $("newClient").focus();
+  $("addClient").disabled=true;$("addClient").textContent="Adding…";
+  try{const r=await api("addClient",{name});const sid=r&&r.id;
+    if(!sid)throw{message:"The client was added in Notion, but the portal couldn't read its link. Tap Refresh, then turn its board on here."};
+    await saveBoards([...(boardIds||DEFAULT_BOARDS),sid]);$("newClient").value="";closeAll();toast(name+" is on board. Welcome aboard!");await load();S.sel=S.boards.findIndex(b=>b.id===sid)+1;render()}
+  catch(e){toast(e&&e.code?errText(e):e.message||"Couldn't add the client.")}
+  finally{$("addClient").disabled=false;$("addClient").textContent="Add new client"}}
+
+/* ---------- events ---------- */
+function pick(i){const n=S.boards.length+2;if(i===n-1){renderChips();$("scrim").hidden=$("modal").hidden=false;return}S.sel=i;S.stat="";spin();renderStats();renderQA();renderView();greet()}
+$("ring").addEventListener("click",e=>{const c=e.target.closest(".cc");if(c)pick(+c.dataset.i)});
+$("prev").onclick=()=>{const n=S.boards.length+1;pick((S.sel-1+n)%n)};
+$("next").onclick=()=>{const n=S.boards.length+1;pick((S.sel+1)%n)};
+$("scene").addEventListener("keydown",e=>{if(e.key==="ArrowLeft")$("prev").click();if(e.key==="ArrowRight")$("next").click()});
+let sx=null;$("scene").addEventListener("touchstart",e=>sx=e.touches[0].clientX,{passive:true});$("scene").addEventListener("touchend",e=>{if(sx==null)return;const dx=e.changedTouches[0].clientX-sx;if(Math.abs(dx)>40)(dx<0?$("next"):$("prev")).click();sx=null});
+$("stats").addEventListener("click",e=>{const b=e.target.closest(".st");if(!b)return;S.stat=S.stat===b.dataset.k?"":b.dataset.k;renderStats();renderView()});
+$("tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;S.view=b.dataset.v;try{localStorage.setItem("ade-view",S.view)}catch{}renderView()});
+$("search").addEventListener("input",e=>{S.q=e.target.value;renderView()});
+$("qa").addEventListener("submit",addTask);
+$("qaPri").innerHTML=`<option value="">Priority</option>`+PRI.map(p=>`<option>${esc(p[0])}</option>`).join("");
+$("view").addEventListener("click",e=>{
+  const cn=e.target.closest("[data-cal]");if(cn){const v=+cn.dataset.cal,m=S.calM;S.calM=v?new Date(m.getFullYear(),m.getMonth()+v,1):null;if(!v)S.calDay=TODAY;renderView();return}
+  const ad=e.target.closest("[data-addday]");if(ad){$("qaDate").value=ad.dataset.addday;$("qa").scrollIntoView({behavior:"smooth",block:"center"});$("qaTitle").focus({preventScroll:true});toast("Type the task and press Enter. It goes on "+fmtDay(ad.dataset.addday)+".");return}
+  const ev=e.target.closest(".ev");if(ev&&!(innerWidth<=700&&ev.closest(".day"))){openTask(ev.dataset.id);return}
+  const dy=e.target.closest(".day");if(dy){S.calDay=S.calDay===dy.dataset.day?"":dy.dataset.day;renderView();return}
+  const d=e.target.closest("[data-done]");if(d){e.stopPropagation();const t=S.tasks.find(x=>x.id===d.dataset.done);if(t&&!t.id.startsWith("tmp"))markDone(t);return}const c=e.target.closest(".tk");if(c)openTask(c.dataset.id)});
+$("view").addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.classList.contains("tk"))openTask(e.target.dataset.id)});
+let dragId=null;
+$("view").addEventListener("dragstart",e=>{const c=e.target.closest(".tk,.ev");if(!c)return;dragId=c.dataset.id;c.classList.add("dragging");e.dataTransfer.effectAllowed="move";try{e.dataTransfer.setData("text/plain",dragId)}catch{}});
+$("view").addEventListener("dragend",e=>{dragId=null;document.querySelectorAll(".dragging,.drop").forEach(x=>x.classList.remove("dragging","drop"))});
+$("view").addEventListener("dragover",e=>{const c=e.target.closest(".col,.day");if(!c||!dragId)return;e.preventDefault();document.querySelectorAll(".col.drop,.day.drop").forEach(x=>x!==c&&x.classList.remove("drop"));c.classList.add("drop")});
+$("view").addEventListener("drop",e=>{const c=e.target.closest(".col,.day");if(!c||!dragId)return;e.preventDefault();const t=S.tasks.find(x=>x.id===dragId);if(!t||t.id.startsWith("tmp"))return;
+  if(c.dataset.day){const k=c.dataset.day;if(k!==t.date)patch(t,{date:k,dt:""},{date:k},"Moved to "+fmtDay(k)+".");return}
+  const v=c.dataset.col;
+  if(S.view==="board"){if(v!==t.status)setStatus(t,v)}else if(v!==t.pri)setPri(t,v)});
+if(matchMedia("(pointer:fine)").matches&&!matchMedia("(prefers-reduced-motion:reduce)").matches){
+  $("view").addEventListener("pointermove",e=>{const c=e.target.closest(".tk");if(!c||dragId)return;const r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;c.style.transform=`perspective(700px) rotateX(${-y*8}deg) rotateY(${x*10}deg) translateZ(6px)`});
+  $("view").addEventListener("pointerout",e=>{const c=e.target.closest(".tk");if(c&&!c.contains(e.relatedTarget))c.style.transform=""})}
+$("drClose").onclick=$("mdClose").onclick=$("scrim").onclick=closeAll;
+addEventListener("keydown",e=>{if(e.key==="Escape")closeAll()});
+$("fSave").onclick=saveTask;
+$("fDone").onclick=()=>{const t=cur;closeAll();if(t)markDone(t)};
+$("spaceChips").addEventListener("click",e=>{const b=e.target.closest("[data-sp]");if(b)toggleBoard(b.dataset.sp)});
+$("addClient").onclick=addClient;
+$("newClient").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();addClient()}});
+$("refresh").onclick=load;$("bannerBtn").onclick=load;
+let rz,wasSmall=innerWidth<=700;addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(()=>{renderRing();if((innerWidth<=700)!==wasSmall){wasSmall=!wasSmall;if(S.view==="cal")renderView()}},150)});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now()-S.updated>120000)load()});
+setInterval(()=>{if(!document.hidden)load()},180000);
+
+render();
+if(S.updated)setSync("","Last sync "+new Date(S.updated).toLocaleString([], {month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}));
+function showGate(msg){$("gate").hidden=false;$("loginErr").textContent=msg||"";setTimeout(()=>$("email").focus(),50)}
+async function afterLogin(){$("gate").hidden=true;
+  try{const{data}=await sb.from("portal_config").select("value").eq("key","boards").maybeSingle();if(data&&data.value&&Array.isArray(data.value.spaces))boardIds=data.value.spaces}catch{}
+  load()}
+$("loginForm").addEventListener("submit",async e=>{e.preventDefault();$("loginBtn").disabled=true;$("loginErr").textContent="";
+  const{error}=await sb.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});
+  $("loginBtn").disabled=false;$("password").value="";
+  if(error){$("loginErr").textContent=/invalid/i.test(error.message)?"That email and password don't match. Try again.":error.message;return}
+  afterLogin()});
+$("signout").onclick=async()=>{await sb.auth.signOut();try{localStorage.removeItem("ade-portal-cache")}catch{}S.tasks=[];S.done=[];S.projects=[];S.boards=[];S.spaces=[];S.updated=0;render();setSync("","Signed out");showGate("You're signed out. See you soon!")};
+(async()=>{
+  if(!window.supabase){setSync("err","Offline");showBanner("The portal couldn't load its sign-in tools. Check your internet and reload.");return}
+  sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+  const{data}=await sb.auth.getSession();
+  if(!data.session){S.tasks=[];S.done=[];render();showGate();return}
+  afterLogin()})();
+}
+</script>
+</body>
+</html>
