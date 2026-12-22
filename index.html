@@ -353,9 +353,9 @@ function defaultProj(){const sp=curSpace();const ps=S.projects.filter(p=>!sp||p.
 function renderQA(){const keep=$("qaProj").value;const sp=curSpace();$("qaProj").innerHTML=projOptions(null,sp&&sp.id);
   const d=S.projects.some(p=>p.id===keep&&(!sp||p.space===sp.id))?keep:defaultProj();if(d)$("qaProj").value=d}
 function card(t){const p=S.projects.find(x=>x.id===t.proj),b=S.boards.find(x=>x.id===t.space);
-  const late=t.date&&t.date<TODAY,td=t.date===TODAY,pc=(PRI.find(x=>x[0]===t.pri)||[])[1];
+  const late=t.date&&t.date<TODAY,td=t.date===TODAY,pc=(PRI.find(x=>x[0]===t.pri)||[])[1],sc=(STATUS.find(x=>x[0]===t.status)||[0,"#b9a9c0"])[1];
   return`<article class="tk" draggable="true" data-id="${t.id}" tabindex="0" style="border-left:3px solid ${colorOf(t.space)}"><button class="ck" data-done="${t.id}" aria-label="Mark done"></button><h4>${esc(t.title||"(untitled)")}</h4><span class="proj">${S.sel===0&&b?esc(b.name)+" · ":""}${esc(p?p.name:"")}</span>
-  <div class="meta">${t.pri?`<span class="pill" style="color:${pc};background:${pc}22">${esc(t.pri)}</span>`:""}${t.date?`<span class="pill${late?" late":td?" td":""}">${late?"Overdue · ":""}${fmtDay(t.date)}</span>`:""}${S.view!=="board"&&t.status?`<span class="pill">${esc(t.status)}</span>`:""}</div>${t.notes?`<div class="note">${esc(t.notes)}</div>`:""}</article>`}
+  <div class="meta">${t.pri?`<span class="pill" style="color:${pc};background:${pc}22">${esc(t.pri)}</span>`:""}${t.status?`<span class="pill" style="color:${sc};background:${sc}22">${esc(t.status)}</span>`:""}${t.date?`<span class="pill${late?" late":td?" td":""}">${late?"Overdue · "+fmtDay(t.date):td?"Due today":"Due "+fmtDay(t.date)}</span>`:""}</div>${t.notes?`<div class="note">${esc(t.notes)}</div>`:""}</article>`}
 const sortT=(a,b)=>(a.date||"9")<(b.date||"9")?-1:(a.date||"9")>(b.date||"9")?1:a.title.localeCompare(b.title);
 function viewClients(list){const sp=curSpace(),bs=sp?[sp]:S.boards;
   return`<div class="grp">${bs.map(b=>{const tl=list.filter(t=>t.space===b.id),ps=S.projects.filter(p=>p.space===b.id);
