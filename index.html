@@ -120,7 +120,7 @@ button{cursor:pointer}
 .tabs button.on{background:linear-gradient(135deg,var(--mag),var(--pink));color:#fff}
 .search{flex:1 1 200px;border:1px solid var(--line);background:var(--card2);border-radius:12px;padding:10px 14px;min-height:44px;font-size:16px}
 .qa{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr) minmax(0,1.2fr) minmax(0,1.3fr) auto;gap:8px;padding:10px;border-radius:16px;background:linear-gradient(135deg,rgba(128,0,128,.35),rgba(179,41,141,.18));border:1px solid rgba(212,163,71,.4)}
-.qa input,.qa select,.dr input,.dr select,.dr textarea,.md input{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:10px 12px;min-height:44px;font-size:16px;width:100%}
+.qa input,.qa select,.dr input,.dr select,.dr textarea,.md input,.md select{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:10px 12px;min-height:44px;font-size:16px;width:100%}
 @media(max-width:760px){.qa{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.qa .t{grid-column:1/-1}.qa .btn{grid-column:1/-1}}
 </style>
 <main class="wrap">
@@ -142,6 +142,7 @@ button{cursor:pointer}
       <button data-v="ins">Insights</button>
     </div>
     <input class="search" id="search" type="search" placeholder="Search tasks and notes" aria-label="Search">
+    <button class="btn gold" id="newProj" type="button">+ New project</button>
   </div>
 
 <style>
@@ -249,6 +250,13 @@ button{cursor:pointer}
   <p>This adds the client to your Notion Spaces and gives them a General tasks project, ready for tasks.</p>
   <button class="btn gold" id="addClient">Add new client</button>
 </div>
+<div class="md" id="pmodal" hidden role="dialog" aria-label="New project">
+  <div style="display:flex;align-items:center"><h2 style="font-size:20px">New project</h2><button class="x" id="pClose" aria-label="Close">×</button></div>
+  <label>Client<select id="pClient"></select></label>
+  <label>Project name<input id="pName" placeholder="For example: Valentine's Campaign"></label>
+  <p>It's added to your Notion Projects with the status Active, ready for its first task.</p>
+  <button class="btn gold" id="pCreate">Create project</button>
+</div>
 <div class="toast" id="toast" hidden><span id="toastTxt"></span><button id="toastBtn" hidden>Undo</button></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
@@ -351,7 +359,7 @@ function card(t){const p=S.projects.find(x=>x.id===t.proj),b=S.boards.find(x=>x.
 const sortT=(a,b)=>(a.date||"9")<(b.date||"9")?-1:(a.date||"9")>(b.date||"9")?1:a.title.localeCompare(b.title);
 function viewClients(list){const sp=curSpace(),bs=sp?[sp]:S.boards;
   return`<div class="grp">${bs.map(b=>{const tl=list.filter(t=>t.space===b.id),ps=S.projects.filter(p=>p.space===b.id);
-    return`<section class="cl" style="--cc:${colorOf(b.id)}"><div class="clh"><h3>${esc(b.name)}</h3><span>${tl.length} open · ${ps.length} project${ps.length===1?"":"s"}</span></div><div class="pjs">${ps.map(p=>{const pt=tl.filter(t=>t.proj===p.id).sort(sortT),dn=S.done.filter(d=>d.proj===p.id).length,all=S.tasks.filter(t=>t.proj===p.id).length+dn,pc=all?Math.round(dn/all*100):0;
+    return`<section class="cl" style="--cc:${colorOf(b.id)}"><div class="clh"><h3>${esc(b.name)}</h3><span>${tl.length} open · ${ps.length} project${ps.length===1?"":"s"}</span><button class="btn" data-newproj="${b.id}" style="min-height:40px;padding:6px 14px">+ Project</button></div><div class="pjs">${ps.map(p=>{const pt=tl.filter(t=>t.proj===p.id).sort(sortT),dn=S.done.filter(d=>d.proj===p.id).length,all=S.tasks.filter(t=>t.proj===p.id).length+dn,pc=all?Math.round(dn/all*100):0;
       if(S.q&&!pt.length)return"";
       return`<div class="pj"><header><b>${esc(p.name)}</b><small>${dn} of ${all} done</small></header><div class="prog" title="${pc}% done"><i style="width:${pc}%"></i></div>${pt.length?pt.map(card).join(""):`<div class="empty">All clear in this project.</div>`}</div>`}).join("")||`<div class="empty">No projects yet. Add one in Notion and it shows up here.</div>`}</div></section>`}).join("")}</div>`}
 function viewCal(list){const m=S.calM||new Date(new Date().getFullYear(),new Date().getMonth(),1);S.calM=m;
@@ -431,7 +439,16 @@ function openTask(id){const t=S.tasks.find(x=>x.id===id);if(!t||id.startsWith("t
   $("fPri").innerHTML=["",...PRI.map(s=>s[0])].map(v=>`<option value="${esc(v)}">${esc(v||"No priority")}</option>`).join("");$("fPri").value=t.pri;
   $("fDate").value=t.date;$("fProj").innerHTML=projOptions(t.proj);$("fProj").value=t.proj;$("fNotes").value=t.notes;$("fLink").href=urlOf(t.id);
   $("scrim").hidden=$("drawer").hidden=false;$("fTitle").focus()}
-function closeAll(){$("scrim").hidden=$("drawer").hidden=$("modal").hidden=true;cur=null}
+function closeAll(){$("scrim").hidden=$("drawer").hidden=$("modal").hidden=$("pmodal").hidden=true;cur=null}
+function openProj(sid){if(!S.boards.length)return toast("Add a client first.");$("pClient").innerHTML=S.boards.map(b=>`<option value="${b.id}">${esc(b.name)}</option>`).join("");const sp=sid||(curSpace()||{}).id;if(sp)$("pClient").value=sp;$("pName").value="";$("scrim").hidden=$("pmodal").hidden=false;$("pName").focus()}
+async function addProject(){const name=$("pName").value.trim(),sid=$("pClient").value;if(!name)return $("pName").focus();
+  if(S.projects.some(p=>p.space===sid&&p.name.toLowerCase()===name.toLowerCase()))return toast("That client already has a project with this name.");
+  $("pCreate").disabled=true;$("pCreate").textContent="Creating…";
+  try{const r=await api("addProject",{space:sid,name});const id=r&&r.id;closeAll();
+    if(id){S.projects.push({id,name,status:"Active",space:sid});render();$("qaProj").value=id}else{await load()}
+    toast(`"${name}" is ready. Add its first task in the bar above.`);$("qaTitle").focus()}
+  catch(e){toast(errText(e))}
+  finally{$("pCreate").disabled=false;$("pCreate").textContent="Create project"}}
 function saveTask(){const t=cur;if(!t)return;const ch={};
   const title=$("fTitle").value.trim(),st=$("fStatus").value,pri=$("fPri").value,date=$("fDate").value,pj=$("fProj").value,nt=$("fNotes").value.trim();
   if(title&&title!==t.title)ch.title=title;
@@ -492,6 +509,9 @@ $("fSave").onclick=saveTask;
 $("fDone").onclick=()=>{const t=cur;closeAll();if(t)markDone(t)};
 $("spaceChips").addEventListener("click",e=>{const b=e.target.closest("[data-sp]");if(b)toggleBoard(b.dataset.sp)});
 $("addClient").onclick=addClient;
+$("newProj").onclick=()=>openProj();$("pClose").onclick=closeAll;$("pCreate").onclick=addProject;
+$("pName").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();addProject()}});
+$("view").addEventListener("click",e=>{const b=e.target.closest("[data-newproj]");if(b){e.stopPropagation();openProj(b.dataset.newproj)}},true);
 $("newClient").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();addClient()}});
 $("refresh").onclick=load;$("bannerBtn").onclick=load;
 let rz,wasSmall=innerWidth<=700;addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(()=>{renderRing();if((innerWidth<=700)!==wasSmall){wasSmall=!wasSmall;if(S.view==="cal")renderView()}},150)});
